@@ -59,6 +59,20 @@ link $PWD/gh-dash/config ~/.config/gh-dash/config.yml
 link $PWD/fd/ignore ~/.config/fd/ignore
 link $PWD/claude ~/.claude
 
+# MacOs Defaults
+# Disable press-and-hold for keys in favor of key repeat.
+defaults write -g ApplePressAndHoldEnabled -bool false
+# Use AirDrop over every interface. srsly this should be a default.
+defaults write com.apple.NetworkBrowser BrowseAllInterfaces 1
+defaults write com.apple.Finder FXPreferredViewStyle Nlsv
+defaults write NSGlobalDomain KeyRepeat -int 1
+defaults write com.apple.finder ShowExternalHardDrivesOnDesktop -bool true
+defaults write com.apple.finder ShowRemovableMediaOnDesktop -bool true
+defaults write com.apple.dock wvous-tr-corner -int 5
+defaults write com.apple.dock wvous-tr-modifier -int 0
+defaults write NSGlobalDomain WebKitDeveloperExtras -bool true
+defaults write -g InitialKeyRepeat -int 50
+
 # Fish setup
 if ! grep -q fish /etc/shells; then
   echo "Adding $(which fish) to /etc/shells - will ask sudo password"
