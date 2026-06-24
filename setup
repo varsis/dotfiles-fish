@@ -73,6 +73,9 @@ defaults write com.apple.dock wvous-tr-modifier -int 0
 defaults write NSGlobalDomain WebKitDeveloperExtras -bool true
 defaults write -g InitialKeyRepeat -int 50
 
+# Install Claude CLI
+curl -fsSL https://claude.ai/install.sh | bash
+
 # Fish setup
 if ! grep -q fish /etc/shells; then
   echo "Adding $(which fish) to /etc/shells - will ask sudo password"

@@ -1,13 +1,14 @@
 {
-  "model": "sonnet",
   "env": {
     "ENABLE_LSP_TOOL": "1"
   },
+  "model": "sonnet",
   "enabledPlugins": {
     "gopls-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "lua-lsp@claude-plugins-official": true
-  }
+  },
+  "theme": "dark"
 }
