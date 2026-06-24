@@ -139,8 +139,13 @@ if test -f ~/.localrc.fish
 end
 
 # pnpm
-set -gx PNPM_HOME "/Users/chris/Library/pnpm"
+set -gx PNPM_HOME /Users/chris/Library/pnpm
 if not string match -q -- $PNPM_HOME $PATH
-  set -gx PATH "$PNPM_HOME" $PATH
+    set -gx PATH "$PNPM_HOME" $PATH
 end
 # pnpm end
+export PATH="$HOME/.local/bin:$PATH"
+
+
+# Added by Antigravity CLI installer
+set -gx PATH "/Users/chris/.local/bin" $PATH

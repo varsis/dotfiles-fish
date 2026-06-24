@@ -1,3 +1,9 @@
+local orig_deprecate = vim.deprecate
+vim.deprecate = function(name, ...)
+  if name == "vim.tbl_flatten" then return end
+  return orig_deprecate(name, ...)
+end
+
 require("config.options")
 require("config.keymaps")
 require("config.autocommands")

@@ -192,7 +192,7 @@ return {
       {
         "<leader>wi",
         function()
-          vim.cmd("edit " .. vim.fn.expand("~/orgfiles/refile.org"))
+          vim.cmd("silent! update | edit " .. vim.fn.expand("~/orgfiles/refile.org"))
         end,
         desc = "Open inbox (refile.org)",
       },
@@ -292,9 +292,10 @@ return {
               vim.fn.expand("~/orgfiles/journal"),
               vim.fn.expand("~/orgfiles/refile.org"),
               vim.fn.expand("~/orgfiles/projects.org"),
+              vim.fn.expand("~/orgfiles/projects"),
               vim.fn.expand("~/orgfiles/areas.org"),
             },
-            default_text = "^\\*\\* PROJECT",
+            default_text = "^\\*+ PROJECT",
             additional_args = function()
               return { "--pcre2" }
             end,
@@ -330,6 +331,58 @@ return {
           }))
         end,
         desc = "Search all org files",
+      },
+      {
+        "<leader>wq",
+        function()
+          local orgfiles_dir = vim.fn.expand("~/orgfiles")
+          local raw = vim.fn.systemlist(
+            "rg -o --no-filename ':[A-Za-z0-9_@#]+:' --glob='*.org' " .. orgfiles_dir .. " | sed 's/://g' | sort -u"
+          )
+          local tags = vim.tbl_filter(function(t) return t ~= "" end, raw)
+          if #tags == 0 then
+            vim.notify("No tags found", vim.log.levels.WARN)
+            return
+          end
+          local pickers = require("telescope.pickers")
+          local finders = require("telescope.finders")
+          local conf = require("telescope.config").values
+          local actions = require("telescope.actions")
+          local action_state = require("telescope.actions.state")
+          local previewers = require("telescope.previewers")
+
+          local tag_previewer = previewers.new_buffer_previewer({
+            title = "Tag Matches",
+            define_preview = function(self, entry)
+              local tag = entry.value
+              local results = vim.fn.systemlist(
+                "rg -n ':" .. tag .. ":' --glob='*.org' " .. orgfiles_dir
+              )
+              if #results == 0 then results = { "No matches" } end
+              vim.api.nvim_buf_set_lines(self.state.bufnr, 0, -1, false, results)
+            end,
+          })
+
+          pickers.new(ivy(), {
+            prompt_title = "Org Tags",
+            finder = finders.new_table({ results = tags }),
+            sorter = conf.generic_sorter({}),
+            previewer = tag_previewer,
+            attach_mappings = function(prompt_bufnr)
+              actions.select_default:replace(function()
+                local tag = action_state.get_selected_entry()[1]
+                actions.close(prompt_bufnr)
+                require("telescope.builtin").live_grep(ivy({
+                  prompt_title = "Tag: :" .. tag .. ":",
+                  search_dirs = { orgfiles_dir },
+                  default_text = ":" .. tag .. ":",
+                }))
+              end)
+              return true
+            end,
+          }):find()
+        end,
+        desc = "Search org by tag",
       },
       {
         "<leader>fg",

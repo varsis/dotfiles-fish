@@ -4,14 +4,41 @@ return {
   ft = { "org" },
 
   config = function()
-    local function get_file_date()
-      local filename = vim.fn.expand("%:t:r") -- Get filename without extension
-      local year, month, day = filename:match("(%d%d%d%d)-(%d%d)-(%d%d)")
+    -- Lines for a fresh daily journal file.
+    local function journal_scaffold(date_str, target_date)
+      local day_name = os.date("%A", target_date)
+      return {
+        "#+TITLE: Journal " .. date_str,
+        "#+DATE: " .. date_str .. " " .. day_name,
+        "",
+        "* Tasks",
+        "** TODO ",
+        "",
+        "* Daily Log",
+        "** " .. os.date("%H:%M") .. " ",
+        "",
+      }
+    end
 
-      if year and month and day then
-        return os.time({ year = year, month = month, day = day })
+    -- Write the daily journal scaffold to disk if the file is missing or empty.
+    -- Used before a capture so meeting/journal/next-action notes land in a file
+    -- that already has the Tasks/Daily Log headings they refile into.
+    local function ensure_daily_journal(target_date)
+      target_date = target_date or os.time()
+      local date_str = os.date("%Y-%m-%d", target_date)
+      local journal_dir = vim.fn.expand("~/orgfiles/journal")
+      local journal_path = journal_dir .. "/" .. date_str .. ".org"
+
+      local has_content = false
+      if vim.fn.filereadable(journal_path) == 1 then
+        local lines = vim.fn.readfile(journal_path)
+        has_content = #lines > 1 or (#lines == 1 and lines[1] ~= "")
       end
-      return os.time() -- Default to today if not a dated file
+
+      if not has_content then
+        vim.fn.mkdir(journal_dir, "p")
+        vim.fn.writefile(journal_scaffold(date_str, target_date), journal_path)
+      end
     end
     local function get_journal_files()
       local journal_dir = vim.fn.expand("~/orgfiles/journal")
@@ -62,16 +89,15 @@ return {
         return
       end
 
-      vim.cmd("edit " .. journal_files[target_index])
+      vim.cmd("silent! update | edit " .. journal_files[target_index])
     end
 
     local function open_daily_journal(offset, create_if_missing)
       offset = offset or 0
       create_if_missing = create_if_missing == nil and true or create_if_missing
 
-      local current_date = get_file_date()
       local journal_dir = vim.fn.expand("~/orgfiles/journal")
-      local target_date = current_date + (offset * 86400)
+      local target_date = os.time() + (offset * 86400)
       local date_str = os.date("%Y-%m-%d", target_date)
       local journal_path = journal_dir .. "/" .. date_str .. ".org"
 
@@ -82,7 +108,7 @@ return {
       end
 
       vim.fn.mkdir(journal_dir, "p")
-      vim.cmd("edit " .. journal_path)
+      vim.cmd("silent! update | edit " .. journal_path)
 
       if vim.fn.line("$") == 1 and vim.fn.getline(1) == "" then
         local day_name = os.date("%A", target_date)
@@ -128,7 +154,7 @@ return {
         local journal_path = journal_dir .. "/" .. date_str .. ".org"
 
         vim.fn.mkdir(journal_dir, "p")
-        vim.cmd("edit " .. journal_path)
+        vim.cmd("silent! update | edit " .. journal_path)
 
         if vim.fn.line("$") == 1 and vim.fn.getline(1) == "" then
           local day_name = os.date("%A", target_date)
@@ -156,7 +182,7 @@ return {
       local review_path = journal_dir .. "/weekly-review-" .. date_str .. ".org"
 
       vim.fn.mkdir(journal_dir, "p")
-      vim.cmd("edit " .. review_path)
+      vim.cmd("silent! update | edit " .. review_path)
 
       if vim.fn.line("$") == 1 and vim.fn.getline(1) == "" then
         local lines = {
@@ -205,6 +231,34 @@ return {
         vim.cmd("normal! 5G")
         vim.notify("Created weekly review for " .. week_str, vim.log.levels.INFO)
       end
+    end
+
+    local function create_project_file()
+      vim.ui.input({ prompt = "Project name: " }, function(input)
+        if input == nil or input:match("^%s*$") then return end
+        local filename = input:lower():gsub("[%s_]+", "-"):gsub("[^a-z0-9%-]", "")
+        local projects_dir = vim.fn.expand("~/orgfiles/projects")
+        local project_path = projects_dir .. "/" .. filename .. ".org"
+        vim.fn.mkdir(projects_dir, "p")
+        vim.cmd("silent! update | edit " .. vim.fn.fnameescape(project_path))
+        if vim.fn.line("$") == 1 and vim.fn.getline(1) == "" then
+          local lines = {
+            "#+TITLE: " .. input,
+            "",
+            "* PROJECT " .. input,
+            "",
+            "** Context",
+            "",
+            "** Notes",
+            "",
+            "** Tasks",
+            "*** NEXT ",
+            "",
+          }
+          vim.api.nvim_buf_set_lines(0, 0, 0, false, lines)
+          vim.cmd("normal! 10G$")
+        end
+      end)
     end
 
     local function add_todo_for_date()
@@ -339,6 +393,23 @@ return {
     vim.keymap.set("n", "<Leader>wr", function()
       create_weekly_review()
     end, { desc = "Create weekly review" })
+    vim.keymap.set("n", "<Leader>wj", function()
+      local today = os.date("%Y-%m-%d")
+      local target_path = vim.fn.expand("~/orgfiles/journal/" .. today .. ".org")
+      local OrgApi = require("orgmode.api")
+      local source_file = OrgApi.current()
+      local source_headline = source_file:get_closest_headline()
+      if not source_headline then
+        vim.notify("No headline under cursor", vim.log.levels.WARN)
+        return
+      end
+      local dest_file = OrgApi.load(target_path):reload()
+      local dest_headline = vim.tbl_filter(function(h)
+        return h.title == "Tasks"
+      end, dest_file.headlines)[1]
+      local destination = dest_headline or dest_file
+      OrgApi.refile({ source = source_headline, destination = destination })
+    end, { desc = "Refile to today's journal Tasks" })
 
     -- Checkbox toggle and TODO shortcuts for org files (set as autocommand for org filetype)
     vim.api.nvim_create_autocmd("FileType", {
@@ -380,8 +451,46 @@ return {
           end
           vim.notify("No TODO state found on this line", vim.log.levels.WARN)
         end, { desc = "Mark TODO as DONE", buffer = true })
+
+        -- Protect capture buffers: prompt before discarding
+        local bufnr = vim.api.nvim_get_current_buf()
+        vim.schedule(function()
+          if not vim.b[bufnr].org_capture_window_id then return end
+
+          local function capture_prompt()
+            local choice = vim.fn.confirm("Save capture?", "&Save\n&Discard\n&Cancel", 1)
+            if choice == 1 then
+              require("orgmode").action("capture.refile")
+            elseif choice == 2 then
+              require("orgmode").action("capture.kill")
+            end
+          end
+
+          vim.keymap.set("n", "ZZ", capture_prompt, { buffer = bufnr, desc = "Save or discard capture" })
+          vim.keymap.set("n", "q", capture_prompt, { buffer = bufnr, desc = "Save or discard capture" })
+
+          -- Safety net for :q typed in command line
+          vim.api.nvim_create_autocmd("QuitPre", {
+            buffer = bufnr,
+            once = true,
+            callback = function()
+              local choice = vim.fn.confirm("Save capture?", "&Save\n&Discard\n&Cancel", 1)
+              if choice == 1 then
+                vim.schedule(function() require("orgmode").action("capture.refile") end)
+              elseif choice == 2 then
+                vim.schedule(function() require("orgmode").action("capture.kill") end)
+              end
+              vim.cmd([[throw "abort"]])
+            end,
+          })
+        end)
       end,
     })
+
+
+    vim.keymap.set("n", "<Leader>wp", function()
+      create_project_file()
+    end, { desc = "Create new project file" })
 
     vim.keymap.set("n", "<Leader>oq", function()
       local config = require("orgmode").config
@@ -394,11 +503,12 @@ return {
         "~/orgfiles/journal/*.org",
         "~/orgfiles/refile.org",
         "~/orgfiles/projects.org",
+        "~/orgfiles/projects/*.org",
         "~/orgfiles/reference.org",
         "~/orgfiles/areas.org",
       },
       org_default_notes_file = "~/orgfiles/refile.org",
-      org_todo_keywords = { "TODO", "NEXT", "WAITING", "SOMEDAY", "PROJECT", "IN_PROGRESS", "|", "DONE", "CANCELLED" },
+      org_todo_keywords = { "TODO", "NEXT", "WAITING", "SOMEDAY", "IN_PROGRESS", "|", "DONE", "CANCELLED" },
       org_tag_alist = {
         { "@home", "h" },
         { "@work", "w" },
@@ -410,19 +520,15 @@ return {
       org_agenda_custom_commands = {
         n = {
           description = "Next Actions",
-          matcher = "TODO=\"NEXT\"",
+          types = { { type = "tags_todo", match = "TODO=\"NEXT\"" } },
         },
         w = {
           description = "Waiting For",
-          matcher = "TODO=\"WAITING\"",
-        },
-        p = {
-          description = "Projects",
-          matcher = "TODO=\"PROJECT\"",
+          types = { { type = "tags_todo", match = "TODO=\"WAITING\"" } },
         },
         s = {
           description = "Someday/Maybe",
-          matcher = "TODO=\"SOMEDAY\"",
+          types = { { type = "tags_todo", match = "TODO=\"SOMEDAY\"" } },
         },
       },
       org_capture_templates = {
@@ -436,9 +542,14 @@ return {
           template = "* TODO %?\n  %U",
           target = "~/orgfiles/refile.org",
         },
+        s = {
+          description = "Scheduled todo to inbox",
+          template = "* TODO %?\n  SCHEDULED: %^t",
+          target = "~/orgfiles/refile.org",
+        },
         n = {
           description = "Next Action (today)",
-          template = "* NEXT %? %^g\n  SCHEDULED: %t",
+          template = "* NEXT %?\n  SCHEDULED: %t",
           target = "~/orgfiles/journal/%<%Y-%m-%d>.org",
           headline = "Tasks",
         },
@@ -446,10 +557,11 @@ return {
           description = "Journal entry (today)",
           template = "* %U %?\n",
           target = "~/orgfiles/journal/%<%Y-%m-%d>.org",
+          headline = "Daily Log",
         },
         p = {
-          description = "Project",
-          template = "* PROJECT %?\n** Context\n%?\n\n** NEXT First action\n   SCHEDULED: %t\n\n** Notes\n",
+          description = "Project (use ,wp for dedicated file)",
+          template = "* PROJECT %?\n** Context\n\n** Notes\n\n** Tasks\n*** NEXT ",
           target = "~/orgfiles/projects.org",
         },
         r = {
@@ -461,12 +573,21 @@ return {
           description = "Meeting notes (today)",
           template = "* Meeting: %?\n  %U\n\n** Attendees\n- \n\n** Agenda\n- \n\n** Notes\n\n** Action Items\n- [ ] \n",
           target = "~/orgfiles/journal/%<%Y-%m-%d>.org",
+          headline = "Daily Log",
         },
+      },
+      org_refile_targets = {
+        ["~/orgfiles/journal/*.org"] = { level = 1 },
+        ["~/orgfiles/projects.org"] = { level = 1 },
+        ["~/orgfiles/projects/*.org"] = { level = 1 },
+        ["~/orgfiles/refile.org"] = { level = 1 },
+        ["~/orgfiles/areas.org"] = { level = 1 },
+        ["~/orgfiles/archive/*.org"] = { level = 1 },
       },
       mappings = {
         global = {
-          org_agenda = "<leader>aa",  -- instead of \oa
-          org_capture = "<leader>cc", -- instead of \oc
+          org_agenda = "<leader>aa",
+          org_capture = "<leader>cc",
         },
         agenda = {
           org_agenda_later = "L",
@@ -477,10 +598,40 @@ return {
           org_capture_finalize = "<leader>w",
           org_capture_refile = "<leader>r",
         },
-        org_refile_targets = {
-          ["~/orgfiles/journal/*.org"] = { ":level", 1 },
-        },
       },
+    })
+
+    -- nvim-orgmode mutates a template's `target` in place the first time it is
+    -- used: Template:compile() resolves the %<...> date expansion and overwrites
+    -- self.target with the resolved path. Templates are created once per session,
+    -- so every later capture reuses that frozen path and lands in the wrong day's
+    -- file. Re-arm the date-based targets just before each template is opened.
+    local date_targets = {
+      n = "~/orgfiles/journal/%<%Y-%m-%d>.org",
+      j = "~/orgfiles/journal/%<%Y-%m-%d>.org",
+      m = "~/orgfiles/journal/%<%Y-%m-%d>.org",
+    }
+    local capture = require("orgmode").capture
+    local original_open_template = capture.open_template
+    capture.open_template = function(self, template)
+      for key, target in pairs(date_targets) do
+        if self.templates:get_list()[key] == template then
+          template.target = target
+          -- These templates all target today's journal; make sure it exists
+          -- with the full scaffold before the capture refiles into it.
+          ensure_daily_journal()
+        end
+      end
+      return original_open_template(self, template)
+    end
+
+    vim.api.nvim_create_autocmd("FileType", {
+      pattern = "orgagenda",
+      callback = function()
+        vim.schedule(function()
+          require("orgmode").action("agenda.redo")
+        end)
+      end,
     })
   end,
 }

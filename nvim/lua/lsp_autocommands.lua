@@ -12,7 +12,9 @@ local organize_imports = function(client, bufnr)
   ---@diagnostic disable-next-line: unused-local
   local handler = function(err, result, context, config)
     if err then
-      -- ignore errors
+      return
+    end
+    if not vim.api.nvim_buf_is_valid(bufnr) or not vim.bo[bufnr].modifiable then
       return
     end
     for _, r in pairs(result or {}) do
@@ -23,7 +25,9 @@ local organize_imports = function(client, bufnr)
         client:exec_cmd(r.command, { bufnr = bufnr })
       end
     end
-    vim.cmd([[noautocmd write]])
+    if vim.bo[bufnr].modifiable then
+      vim.cmd([[noautocmd write]])
+    end
   end
 
   local win = vim.api.nvim_get_current_win()
@@ -90,6 +94,7 @@ M.setup = function()
 
   vim.api.nvim_create_autocmd({ "BufWritePre" }, {
     callback = function()
+      if vim.bo.filetype == "org" then return end
       ---@type fun(client: vim.lsp.Client, bufnr: number)
       local format = function(client, bufnr)
         if client.server_capabilities.documentFormattingProvider then
@@ -108,6 +113,7 @@ M.setup = function()
 
   vim.api.nvim_create_autocmd({ "BufWritePost" }, {
     callback = function()
+      if vim.bo.filetype == "org" then return end
       local bufnr = vim.api.nvim_get_current_buf()
       ---@type fun(client: vim.lsp.Client): boolean?
       local filter = function(client)
@@ -163,7 +169,7 @@ M.setup = function()
     group = group,
   })
 
-  vim.lsp.set_log_level("off")
+  vim.lsp.log.set_level("off")
 end
 
 return M

@@ -232,11 +232,14 @@ return {
     vim.lsp.buf.signature_help(float_config)
     vim.highlight.priorities.semantic_tokens = 95
 
-    vim.lsp.handlers["textDocument/signatureHelp"] = vim.lsp.with(vim.lsp.handlers.signature_help, {
-      border = "rounded", -- optional
-      max_width = 80,     -- forces line wrapping
-      wrap = true,
-    })
+    vim.lsp.handlers["textDocument/signatureHelp"] = function(err, result, ctx, config)
+      config = vim.tbl_deep_extend("force", config or {}, {
+        border = "rounded",
+        max_width = 80,
+        wrap = true,
+      })
+      return vim.lsp.handlers.signature_help(err, result, ctx, config)
+    end
 
     -- Also ensure wrapping is enabled for floating windows:
     vim.api.nvim_create_autocmd("BufWinEnter", {

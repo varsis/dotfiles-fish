@@ -96,17 +96,26 @@ version here!
 #### Task Management
 
 - `,wT` - Add task for specific date (prompts for state and description)
+- `,wp` - Create new project file (prompts for name, creates `~/orgfiles/projects/<name>.org`)
 - `,cc` - Open capture menu
   - `i` or `t` - Quick TODO to inbox (process later)
   - `n` - NEXT action (with tag prompt, scheduled today)
   - `j` - Journal entry (today's journal)
-  - `p` - New PROJECT (creates in projects.org)
+  - `p` - Quick project to index (use `,wp` for a dedicated file)
   - `r` - Reference note (saves to reference.org)
   - `m` - Meeting notes (structured template in today's journal)
 - `,w` - Finalize capture
 - `,r` - Refile capture to different location
+- `,ois` - Add/set SCHEDULED date on current heading
+- `,oid` - Add/set DEADLINE on current heading
 - `,x` - Toggle checkbox `[ ]` ↔ `[X]` (in org files)
 - `,d` - Mark TODO as DONE instantly (adds CLOSED timestamp)
+
+To make a task repeat, add a repeater to the timestamp: `<2026-05-07 Thu .+1w>`
+- `+1w` — reschedules from original date (can pile up if missed)
+- `++1w` — jumps to next future occurrence when marked done
+- `.+1w` — reschedules from today when marked done (best for habits)
+- Units: `d` (day), `w` (week), `m` (month), `y` (year)
 
 #### Agenda & Views
 
@@ -131,6 +140,7 @@ version here!
 - `,fp` - Find PROJECTS
 - `,fs` - Find SOMEDAY items
 - `,wf` - Browse all journal entries
+- `,wg` - Search (grep) all org files
 
 #### Task States
 
@@ -145,18 +155,22 @@ version here!
 
 #### Context Tags
 
-Quick-add with `Ctrl+C Ctrl+C` on a heading:
+- `,wq` - Browse all tags (Telescope) — pick one to see all headings with that tag
 
-- `@home` (h), `@work` (w), `@computer` (c), `@phone` (p), `@errands` (e), `@online` (o)
+Available tags: `@home`, `@work`, `@computer`, `@phone`, `@errands`, `@online`
 
 #### Org File Structure
 
 - `~/orgfiles/journal/*.org` - Daily journals with tasks and logs
-- `~/orgfiles/refile.org` - Inbox for quick captures (process to zero weekly)
-- `~/orgfiles/projects.org` - Active multi-step projects
-- `~/orgfiles/reference.org` - Reference material and notes (no actions)
-- `~/orgfiles/areas.org` - Life areas and responsibilities
 - `~/orgfiles/journal/weekly-review-*.org` - Weekly review checklists
+- `~/orgfiles/refile.org` - Inbox for quick captures (process to zero weekly)
+- `~/orgfiles/projects.org` - Quick-captured projects index
+- `~/orgfiles/projects/*.org` - Individual project files (tasks here surface in agenda)
+- `~/orgfiles/reference.org` - Reference material and notes (no actions)
+- `~/orgfiles/reference/*.org` - Detailed reference documents by topic
+- `~/orgfiles/areas.org` - Life areas and responsibilities
+- `~/orgfiles/people/*.org` - People notes and 1:1 records
+- `~/orgfiles/archive/*.org` - Archived material
 
 #### GTD Workflow
 
