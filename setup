@@ -73,6 +73,9 @@ defaults write com.apple.dock wvous-tr-modifier -int 0
 defaults write NSGlobalDomain WebKitDeveloperExtras -bool true
 defaults write -g InitialKeyRepeat -int 50
 
+mkdir -p ~/Screenshots
+defaults write com.apple.screencapture location ~/Screenshots
+
 # Install Claude CLI
 curl -fsSL https://claude.ai/install.sh | bash
 

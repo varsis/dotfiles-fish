@@ -66,3 +66,6 @@ keybind = shift+ctrl+tab=text:\x02p
 # Bind for # on UK keyboard
 keybind = alt+3=text:\x23
 keybind = shift+enter=text:\x1b\r
+
+# Enable Desktop notifications
+desktop-notifications = true

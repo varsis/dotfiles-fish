@@ -12,7 +12,6 @@ return {
         "#+DATE: " .. date_str .. " " .. day_name,
         "",
         "* Tasks",
-        "** TODO ",
         "",
         "* Daily Log",
         "** " .. os.date("%H:%M") .. " ",
@@ -117,14 +116,13 @@ return {
           "#+DATE: " .. date_str .. " " .. day_name,
           "",
           "* Tasks",
-          "** TODO ",
           "",
           "* Daily Log",
           "** " .. os.date("%H:%M") .. " ",
           "",
         }
         vim.api.nvim_buf_set_lines(0, 0, 0, false, lines)
-        vim.cmd("normal! 5G$") -- Jump to TODO line
+        vim.cmd("normal! 7G$") -- Jump to Daily Log entry
       end
     end
 
@@ -163,14 +161,13 @@ return {
             "#+DATE: " .. date_str .. " " .. day_name,
             "",
             "* Tasks",
-            "** TODO ",
             "",
             "* Daily Log",
             "** " .. os.date("%H:%M") .. " ",
             "",
           }
           vim.api.nvim_buf_set_lines(0, 0, 0, false, lines)
-          vim.cmd("normal! 5G$")
+          vim.cmd("normal! 7G$")
         end
       end)
     end
@@ -190,32 +187,32 @@ return {
           "#+DATE: " .. date_str,
           "",
           "* Weekly Review Checklist",
-          "** TODO Process Inbox (refile.org)",
+          "** Process Inbox (refile.org)",
           "   - [ ] Process all items in inbox",
           "   - [ ] Clarify unclear items",
           "   - [ ] File or delete as needed",
           "",
-          "** TODO Review Projects",
+          "** Review Projects",
           "   - [ ] Review all PROJECT items",
           "   - [ ] Ensure each project has a NEXT action",
           "   - [ ] Archive completed projects",
           "",
-          "** TODO Review WAITING items",
+          "** Review WAITING items",
           "   - [ ] Check on delegated tasks",
           "   - [ ] Follow up if needed",
           "   - [ ] Update or remove stale items",
           "",
-          "** TODO Review Next Week's Calendar",
+          "** Review Next Week's Calendar",
           "   - [ ] Check upcoming appointments",
           "   - [ ] Prepare materials needed",
           "   - [ ] Block time for important tasks",
           "",
-          "** TODO Review SOMEDAY/Maybe list",
+          "** Review SOMEDAY/Maybe list",
           "   - [ ] Review someday items",
           "   - [ ] Promote any items to active",
           "   - [ ] Remove items no longer relevant",
           "",
-          "** TODO Get Clear",
+          "** Get Clear",
           "   - [ ] Empty head - capture any lingering thoughts",
           "   - [ ] Review notes from past week",
           "   - [ ] Set goals for next week",

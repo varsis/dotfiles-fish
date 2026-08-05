@@ -10,12 +10,12 @@ vim.schedule(function()
     local line = vim.api.nvim_get_current_line()
     if line:match("^%s*%- $") then
       -- empty list item: exit the list by clearing the line
-      return "\21"  -- <C-u>
+      return "\21" -- <C-u>
     end
     local prefix = line:match("^(%s*%- )")
     if prefix then
       -- clear any auto-indent neovim adds, then write the list prefix
-      return "\n\21" .. prefix  -- \21 = <C-u>
+      return "\n\21" .. prefix -- \21 = <C-u>
     end
     return "\n"
   end, { buffer = true, expr = true, noremap = true, silent = true })
