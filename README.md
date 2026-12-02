@@ -133,7 +133,9 @@ To make a task repeat, add a repeater to the timestamp: `<2026-05-07 Thu .+1w>`
 
 #### Telescope Search (GTD)
 
-- `,ft` - Find active TODOs (TODO + IN_PROGRESS)
+- `,fa` - Find all open tasks (TODO, NEXT, WAITING, SOMEDAY, IN_PROGRESS)
+- `,fd` - Find open tasks by age (oldest capture first)
+- `,fi` - Find IN_PROGRESS tasks
 - `,fT` - Find all tasks (including DONE)
 - `,fn` - Find NEXT actions
 - `,fw` - Find WAITING items

@@ -258,7 +258,9 @@
 | `,wR` | Browse weekly reviews           |
 | `,wi` | Open inbox (refile.org)         |
 | `,fh` | Search headings                 |
-| `,ft` | Find TODOs / IN_PROGRESS        |
+| `,fa` | Find all open tasks             |
+| `,fd` | Find open tasks by age          |
+| `,fi` | Find IN_PROGRESS tasks          |
 | `,fT` | Find all tasks (inc. DONE)      |
 | `,fn` | Find NEXT actions               |
 | `,fw` | Find WAITING items              |
